@@ -44,3 +44,9 @@
 - Account 1 gaps: (1) public branding endpoint (temple name/logo before login); (2) endpoint listing a booking's occurrences.
 - Account 1 gaps: (3) `topPoojas` should return `poojaId` for counter tiles; (4) backup status for `COUNTER_STAFF`, else UI hides it for staff.
 - Next: Batch 3-2 (i18n, api, utils, types) after owner approval.
+
+## 2026-12-27 · Account 3 · Batch 3-2 (branch 3/core-client-i18n)
+- Done: contract types, paise/IST helpers, API client (`request`, `requestBlob`, `ApiError`), i18n (`useI18n`); not wired into the UI yet.
+- Status: build and temporary money/date checks passed while authoring; no live endpoints, so the client is untested against the backend.
+- i18n keys (Account 4): app.name, language.*, common.loading, actions.*, roles.*, paymentModes.*, receipt.donation, errors.*; add new keys to BOTH json files.
+- Next: Batch 3-3 (session guard, app shell, language toggle) after owner approval; Account 5 can add tests for utils/format.ts and api/client.ts.

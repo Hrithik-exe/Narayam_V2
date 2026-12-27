@@ -1,0 +1,74 @@
+{
+  "app": {
+    "name": "Narayam"
+  },
+  "language": {
+    "label": "Language",
+    "en": "EN",
+    "ml": "മലയാളം"
+  },
+  "common": {
+    "loading": "Loading…"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "add": "Add",
+    "edit": "Edit",
+    "search": "Search",
+    "clear": "Clear",
+    "back": "Back",
+    "next": "Next",
+    "retry": "Try again",
+    "print": "Print",
+    "reprint": "Reprint",
+    "login": "Log in",
+    "logout": "Log out"
+  },
+  "roles": {
+    "ADMIN": "Administrator",
+    "COUNTER_STAFF": "Counter staff",
+    "AUDITOR": "Auditor (read only)"
+  },
+  "paymentModes": {
+    "CASH": "Cash",
+    "UPI": "UPI",
+    "CARD": "Card",
+    "BANK": "Bank",
+    "SPLIT": "Split payment"
+  },
+  "receipt": {
+    "donation": "Donation"
+  },
+  "errors": {
+    "VALIDATION_FAILED": "Please check the highlighted fields.",
+    "BAD_REQUEST": "The request could not be understood.",
+    "AMOUNT_MISMATCH": "The payment amounts do not match the total.",
+    "NAKSHATRA_REQUIRED": "Select the birth star.",
+    "IMPORT_INVALID": "The import file has errors.",
+    "CHECKSUM_MISMATCH": "The backup file does not match its checksum.",
+    "INTEGRITY_CHECK_FAILED": "The database integrity check failed.",
+    "UNAUTHENTICATED": "Please log in.",
+    "INVALID_CREDENTIALS": "Wrong username or password.",
+    "FORBIDDEN": "You do not have permission for this.",
+    "CSRF_INVALID": "Your session check failed. Reload the page and try again.",
+    "NOT_FOUND": "The item was not found.",
+    "METHOD_NOT_ALLOWED": "This action is not allowed.",
+    "CONFLICT": "This was changed elsewhere. Reload and try again.",
+    "ALREADY_INITIALIZED": "Setup has already been completed.",
+    "USERNAME_TAKEN": "That username is already in use.",
+    "LAST_ADMIN": "At least one active administrator is required.",
+    "INACTIVE_ITEM": "This item is no longer active.",
+    "QUOTA_EXCEEDED": "The daily limit for this offering is reached.",
+    "IDEMPOTENCY_KEY_REUSED": "This request key was already used for different details.",
+    "ALREADY_CANCELLED": "This receipt is already cancelled.",
+    "ALREADY_CONVERTED": "A receipt was already made for this booking date.",
+    "INTERNAL_ERROR": "Something went wrong in the application.",
+    "BACKUP_FAILED": "The backup failed.",
+    "NETWORK_ERROR": "Cannot reach the application server.",
+    "INVALID_RESPONSE": "The server sent an unexpected reply.",
+    "UNKNOWN": "An unknown error occurred."
+  }
+}
