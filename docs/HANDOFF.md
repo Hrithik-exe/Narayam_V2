@@ -31,3 +31,9 @@
 - PROVISIONAL, ask the temple priest: consecutive days with one star count once, on the last first-star day (pickDay).
 - Bookings (2-4): do not auto-save a date when nextDayMissing is true; show gap and horizon warnings for manual choice.
 - Status: built but untested in Maven; star logic checked only with a scratch harness, so Account 5 should add tests.
+
+## 2026-12-27 · Account 5 · Batch 5-1 (branch 5/startup-tests)
+- Done: startup/schema, pooja and calendar tests on a real temp SQLite database (5 files under backend/src/test/).
+- Status: built but untested (Maven Central unreachable); GitHub Actions is the first run.
+- Account 1 (V3): new receipt_lines can be inserted on an old or cancelled receipt (reproduced in plain SQLite).
+- Account 1 (V3): block that, but keep same-transaction creation of a receipt and its lines working; no test added yet.
