@@ -25,3 +25,9 @@
 - Status: built but untested; JPQL and schema mapping are unchecked until the app starts. No service or endpoints yet.
 - Open: which date counts when a star covers two days; unentered gaps before a match; contract has no calendar delete.
 - Next: Batch 2-2b (next-nakshatra service, unmappedHorizonReached, Entry DTO).
+
+## 2026-12-27 · Account 2 · Batch 2-2b (branch 2/calendar-logic)
+- Done: next-nakshatra service and result, calendar Entry DTO and mapper. No endpoints.
+- PROVISIONAL, ask the temple priest: consecutive days with one star count once, on the last first-star day (pickDay).
+- Bookings (2-4): do not auto-save a date when nextDayMissing is true; show gap and horizon warnings for manual choice.
+- Status: built but untested in Maven; star logic checked only with a scratch harness, so Account 5 should add tests.
