@@ -13,3 +13,15 @@
 - Accounts 2-5: follow API_CONTRACT.md, including the type mapping (ids are Integer, money is Long).
 - Next: Batch 2b (security/auth, shared converters, error codes), then 2c (settings/audit/scripts).
 - Open: check English spellings of nakshatra/month names; second launch needs a visible message (2c).
+
+## 2026-12-27 · Account 2 · Batch 2-1 (branch 2/pooja-entities)
+- Done: Deity, Category, Pooja entities and repositories (no delete methods). Merged, CI green.
+- Status: compiles in CI; Flyway and Hibernate validation have not run (no startup test yet).
+- Account 1 (2c, V3, contract): reminded status, closure uniqueness and cash formula, printer host, Print DTO, UPI payload, missing error codes, restore startup hook. Cancel stays ADMIN-only.
+- Account 5: please add a Spring startup test so CI checks schema mapping and queries.
+
+## 2026-12-27 · Account 2 · Batch 2-2 (branch 2/calendar-entities)
+- Done: calendar entities, read-only lookup repositories, entry repository with two-star nakshatra query.
+- Status: built but untested; JPQL and schema mapping are unchecked until the app starts. No service or endpoints yet.
+- Open: which date counts when a star covers two days; unentered gaps before a match; contract has no calendar delete.
+- Next: Batch 2-2b (next-nakshatra service, unmappedHorizonReached, Entry DTO).
