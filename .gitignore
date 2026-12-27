@@ -1,0 +1,21 @@
+# Patches, data, secrets
+*.patch
+*.db*
+narayam.lock
+.env*
+.claude/settings.local.json
+logs/
+*.log
+
+# Build output
+target/
+node_modules/
+dist/
+*.tsbuildinfo
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+Thumbs.db
+.DS_Store
