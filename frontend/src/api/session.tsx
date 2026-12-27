@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import { Navigate, Outlet, useLocation } from 'react-router';
 import { useI18n } from '../i18n';
 import type { Me, SetupStatus } from '../types/api';
 import { ApiError, request, setCsrfToken } from './client';
@@ -13,8 +14,10 @@ export type SessionState =
 
 interface Session {
   state: SessionState;
-  /** Asks the server again (also used after setup or login). */
+  /** Asks the server again. */
   reload: () => void;
+  /** Call with the reply of login or setup. Returns false if it is not a valid `Me`. */
+  signedIn: (me: Me) => boolean;
   logout: () => Promise<void>;
   loggingOut: boolean;
   /** Error code of a logout the server did not confirm. */
@@ -33,6 +36,10 @@ function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401;
 }
 
+function isMe(value: Me | undefined): value is Me {
+  return typeof value?.role === 'string' && typeof value.csrfToken === 'string';
+}
+
 async function loadSession(signal: AbortSignal): Promise<SessionState> {
   const setup = await request<SetupStatus>('/setup/status', { signal });
   if (typeof setup?.initialized !== 'boolean') {
@@ -45,7 +52,7 @@ async function loadSession(signal: AbortSignal): Promise<SessionState> {
   try {
     // The client keeps the CSRF token from this reply.
     const me = await request<Me>('/auth/me', { signal });
-    if (typeof me?.role !== 'string' || typeof me.csrfToken !== 'string') {
+    if (!isMe(me)) {
       setCsrfToken(null);
       return { status: 'error', code: 'INVALID_RESPONSE' };
     }
@@ -94,6 +101,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setAttempt((n) => n + 1);
   }, []);
 
+  const signedIn = useCallback((me: Me) => {
+    if (!isMe(me)) {
+      setCsrfToken(null);
+      return false;
+    }
+    setLogoutError(null);
+    setState({ status: 'authenticated', me });
+    return true;
+  }, []);
+
   const logout = useCallback(async () => {
     setLoggingOut(true);
     setLogoutError(null);
@@ -114,8 +131,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ state, reload, logout, loggingOut, logoutError }),
-    [state, reload, logout, loggingOut, logoutError],
+    () => ({ state, reload, signedIn, logout, loggingOut, logoutError }),
+    [state, reload, signedIn, logout, loggingOut, logoutError],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
@@ -129,44 +146,45 @@ export function useSession(): Session {
   return context;
 }
 
-/** Renders its children only for a logged-in user; otherwise says why not. */
-export function SessionGate({ children }: { children: ReactNode }) {
+/**
+ * Layout route that keeps the address in step with the session: not set up -> /setup,
+ * logged out -> /login, logged in -> never /setup or /login.
+ */
+export function SessionGate({ statusFrame: Frame }: { statusFrame: ComponentType<{ children: ReactNode }> }) {
   const { state, reload } = useSession();
   const { t, errorText } = useI18n();
+  const { pathname } = useLocation();
+  // The router ignores case and trailing slashes, so compare the same way.
+  const path = pathname.toLowerCase().replace(/(?<=.)\/+$/, '');
 
-  if (state.status === 'authenticated') {
-    return children;
-  }
-
-  const card = 'mx-auto mt-8 max-w-lg rounded-lg border border-brass/40 bg-white p-6 text-center';
-
-  if (state.status === 'loading') {
+  if (state.status === 'loading' || state.status === 'error') {
+    const card = 'mx-auto mt-8 max-w-lg rounded-lg border border-brass/40 bg-white p-6 text-center';
     return (
-      <p role="status" className={card}>
-        {t('common.loading')}
-      </p>
+      <Frame>
+        {state.status === 'loading' ? (
+          <p role="status" className={card}>
+            {t('common.loading')}
+          </p>
+        ) : (
+          <section className={card} aria-live="polite">
+            <h1 className="text-xl font-semibold text-maroon">{t('session.checkFailed')}</h1>
+            <p className="mt-2">{errorText(state.code)}</p>
+            <button
+              type="button"
+              onClick={reload}
+              className="mt-4 cursor-pointer rounded-md bg-maroon px-4 py-2 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+            >
+              {t('actions.retry')}
+            </button>
+          </section>
+        )}
+      </Frame>
     );
   }
 
-  return (
-    <section className={card} aria-live="polite">
-      {state.status === 'error' ? (
-        <>
-          <h1 className="text-xl font-semibold text-maroon">{t('session.checkFailed')}</h1>
-          <p className="mt-2">{errorText(state.code)}</p>
-        </>
-      ) : (
-        <h1 className="text-xl font-semibold text-maroon">
-          {t(state.status === 'setupRequired' ? 'session.setupRequired' : 'session.loginRequired')}
-        </h1>
-      )}
-      <button
-        type="button"
-        onClick={reload}
-        className="mt-4 cursor-pointer rounded-md bg-maroon px-4 py-2 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
-      >
-        {t('actions.retry')}
-      </button>
-    </section>
-  );
+  if (state.status === 'authenticated') {
+    return path === '/setup' || path === '/login' ? <Navigate to="/" replace /> : <Outlet />;
+  }
+  const home = state.status === 'setupRequired' ? '/setup' : '/login';
+  return path === home ? <Outlet /> : <Navigate to={home} replace />;
 }

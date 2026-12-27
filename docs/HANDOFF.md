@@ -56,3 +56,9 @@
 - Status: build passed and UI checked with temporary stand-in replies while authoring; live backend flow is untested until Batch 2b.
 - Account 1 (contract): confirm numeric types assumed for `createdBy`, `userId`, and import `valid`/`invalid` counts.
 - Next: Batch 3-4 (Setup wizard, Login) after owner approval; pages go in `App.tsx` routes inside `SessionGate`.
+
+## 2026-12-27 · Account 3 · Batch 3-4 (branch 3/setup-and-login)
+- Done: Setup wizard and Login pages, route guards (/setup, /login); new keys `auth.*`, `fields.*`, `validation.*` in both json files.
+- Status: build and temporary browser checks passed while authoring; live backend flow is untested until Batch 2b.
+- Account 1 (2b): setup and login must return `Me` + cookie; `fields[].field` should use request names. Login logo waits for public branding.
+- Next: Batch 3-5 (Counter foundation) after owner approval; Account 5 can add page and guard tests.
