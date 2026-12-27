@@ -37,3 +37,10 @@
 - Status: built but untested (Maven Central unreachable); GitHub Actions is the first run.
 - Account 1 (V3): new receipt_lines can be inserted on an old or cancelled receipt (reproduced in plain SQLite).
 - Account 1 (V3): block that, but keep same-transaction creation of a receipt and its lines working; no test added yet.
+
+## 2026-12-27 · Account 3 · Batch 3-1 (branch 3/frontend-baseline)
+- Done: frontend baseline (Vite, React, TS, Tailwind v4, offline fonts, blank themed page); no i18n keys yet, no `test` script.
+- Status: npm run build passed on Node 24 while authoring; GitHub Actions and Windows have not run it.
+- Account 1 gaps: (1) public branding endpoint (temple name/logo before login); (2) endpoint listing a booking's occurrences.
+- Account 1 gaps: (3) `topPoojas` should return `poojaId` for counter tiles; (4) backup status for `COUNTER_STAFF`, else UI hides it for staff.
+- Next: Batch 3-2 (i18n, api, utils, types) after owner approval.
