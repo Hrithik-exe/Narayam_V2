@@ -62,3 +62,10 @@
 - Status: build and temporary browser checks passed while authoring; live backend flow is untested until Batch 2b.
 - Account 1 (2b): setup and login must return `Me` + cookie; `fields[].field` should use request names. Login logo waits for public branding.
 - Next: Batch 3-5 (Counter foundation) after owner approval; Account 5 can add page and guard tests.
+
+## 2026-12-27 · Account 4 · Batch 4-1 (branch 4/ui-primitives)
+- Done: Button, TextField/Select/Textarea, Card, Badge, Alert/EmptyState/ErrorState in components/ui; no new keys or packages.
+- Status: npm ci and npm run build passed while authoring; no page uses the components yet, so CI only type-checks them.
+- Account 1 (contract): Occurrence lacks unmappedHorizonReached/nextDayMissing and status/source values; Closure has userId but no name, and COUNTER_STAFF cannot read /api/users.
+- Account 1 (contract): no calendar day delete/unmap; no logo removal; backup status/triggerType and audit action/entityType values are unlisted.
+- Next: Batch 4-2 (dialog, toast, data table, tabs) after owner approval.
