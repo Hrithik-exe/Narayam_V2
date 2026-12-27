@@ -76,5 +76,31 @@
     "loginRequired": "You are not logged in.",
     "checkFailed": "Could not check your session.",
     "logoutFailed": "Log out could not be confirmed. You may still be logged in."
+  },
+  "auth": {
+    "setupTitle": "First-time setup",
+    "loginTitle": "Log in",
+    "templeSection": "Temple details",
+    "adminSection": "First administrator",
+    "completeSetup": "Complete setup",
+    "goToLogin": "Go to login",
+    "submitting": "Please wait…"
+  },
+  "fields": {
+    "templeNameEn": "Temple name (English)",
+    "templeNameMl": "Temple name (Malayalam)",
+    "addressEn": "Address (English, optional)",
+    "addressMl": "Address (Malayalam, optional)",
+    "phone": "Phone (optional)",
+    "username": "Username",
+    "displayName": "Display name",
+    "password": "Password",
+    "confirmPassword": "Confirm password"
+  },
+  "validation": {
+    "required": "This field is required.",
+    "invalid": "Please check this field.",
+    "passwordLength": "Use 8 to 72 characters. Malayalam letters count as three each.",
+    "passwordMismatch": "The passwords do not match."
   }
 }
