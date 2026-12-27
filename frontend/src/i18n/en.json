@@ -70,5 +70,11 @@
     "NETWORK_ERROR": "Cannot reach the application server.",
     "INVALID_RESPONSE": "The server sent an unexpected reply.",
     "UNKNOWN": "An unknown error occurred."
+  },
+  "session": {
+    "setupRequired": "This application has not been set up yet.",
+    "loginRequired": "You are not logged in.",
+    "checkFailed": "Could not check your session.",
+    "logoutFailed": "Log out could not be confirmed. You may still be logged in."
   }
 }

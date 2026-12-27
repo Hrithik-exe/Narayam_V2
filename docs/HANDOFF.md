@@ -50,3 +50,9 @@
 - Status: build and temporary money/date checks passed while authoring; no live endpoints, so the client is untested against the backend.
 - i18n keys (Account 4): app.name, language.*, common.loading, actions.*, roles.*, paymentModes.*, receipt.donation, errors.*; add new keys to BOTH json files.
 - Next: Batch 3-3 (session guard, app shell, language toggle) after owner approval; Account 5 can add tests for utils/format.ts and api/client.ts.
+
+## 2026-12-27 · Account 3 · Batch 3-3 (branch 3/app-shell-routing)
+- Done: react-router, session guard (`useSession`), app shell, language toggle; new keys `session.*` in both json files. No pages or nav links yet.
+- Status: build passed and UI checked with temporary stand-in replies while authoring; live backend flow is untested until Batch 2b.
+- Account 1 (contract): confirm numeric types assumed for `createdBy`, `userId`, and import `valid`/`invalid` counts.
+- Next: Batch 3-4 (Setup wizard, Login) after owner approval; pages go in `App.tsx` routes inside `SessionGate`.
