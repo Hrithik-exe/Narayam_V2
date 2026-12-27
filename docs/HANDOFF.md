@@ -76,3 +76,10 @@
 - Usage: onConfirm should return the request promise so failures show in the dialog; page toasts sit behind an open modal.
 - Account 3: Dashboard, Reminders and Settings will need routes in App.tsx and navigation links in AppShell.tsx.
 - Next: Batch 4-3 (first page slice) after owner approval.
+
+## 2026-12-27 · Account 4 · Batch 4-3 (branch 4/settings-calendar)
+- Done: Settings shell with Calendar tab (month view, add/edit one day); new `settings.*` and `calendar.*` keys in both json files.
+- Status: build and a stand-in-reply browser check passed while authoring; live backend untested until calendar endpoints exist.
+- Account 3: add route `/settings` -> `pages/Settings/SettingsPage.tsx` inside AppShell, plus a nav link (label `settings.title`).
+- Account 1 (contract): define PUT for a new date (sent without `version`) and return 409 `CONFLICT` if the date already has a row.
+- Next: Batch 4-4 (calendar CSV/XLSX template and import) after owner approval.
