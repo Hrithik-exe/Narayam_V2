@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+/* "static" keeps every token available as a CSS variable, even before a class uses it. */
+@theme static {
+  --color-ivory: #faf8f4;
+  --color-slate: #1e242b;
+  --color-maroon: #7a1e24;
+  --color-brass: #b5822a;
+
+  --font-sans: 'Inter Variable', 'Noto Sans Malayalam Variable', system-ui, sans-serif;
+
+  /* Tailwind's defaults go as low as 1, which clips Malayalam vowels and conjuncts. */
+  --text-xs--line-height: 1.6;
+  --text-sm--line-height: 1.6;
+  --text-base--line-height: 1.6;
+  --text-lg--line-height: 1.6;
+  --text-xl--line-height: 1.6;
+  --text-2xl--line-height: 1.6;
+  --text-3xl--line-height: 1.6;
+  --text-4xl--line-height: 1.6;
+  --text-5xl--line-height: 1.6;
+  --text-6xl--line-height: 1.6;
+  --text-7xl--line-height: 1.6;
+  --text-8xl--line-height: 1.6;
+  --text-9xl--line-height: 1.6;
+}
+
+@layer base {
+  html {
+    line-height: 1.6;
+  }
+
+  body {
+    background-color: var(--color-ivory);
+    color: var(--color-slate);
+    /* Equal-width digits everywhere, so money columns line up. */
+    font-variant-numeric: tabular-nums;
+  }
+}
