@@ -69,3 +69,10 @@
 - Account 1 (contract): Occurrence lacks unmappedHorizonReached/nextDayMissing and status/source values; Closure has userId but no name, and COUNTER_STAFF cannot read /api/users.
 - Account 1 (contract): no calendar day delete/unmap; no logo removal; backup status/triggerType and audit action/entityType values are unlisted.
 - Next: Batch 4-2 (dialog, toast, data table, tabs) after owner approval.
+
+## 2026-12-27 · Account 4 · Batch 4-2 (branch 4/ui-composites)
+- Done: Dialog/ConfirmDialog, useToasts/ToastRegion, DataTable and Tabs in components/ui; no new keys or packages.
+- Status: npm ci, npm run build and a temporary browser check passed while authoring; no page uses the components yet.
+- Usage: onConfirm should return the request promise so failures show in the dialog; page toasts sit behind an open modal.
+- Account 3: Dashboard, Reminders and Settings will need routes in App.tsx and navigation links in AppShell.tsx.
+- Next: Batch 4-3 (first page slice) after owner approval.
