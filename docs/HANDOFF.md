@@ -98,3 +98,10 @@
 - Accounts 3/4: add `errors.CLOSURE_EXISTS` to en.json and ml.json; contract changed for reminders (now `{items,warnings}`), printer settings, calendar delete, backup status, closures, `topPoojas`.
 - Account 5 (next): seal bypass attempts, zero-line and mismatched-total seal, commit while open (needs a non-rollback test), lines on old/cancelled receipts, 401/403, CSRF, read-only AUDITOR, setup re-run blocked, host check.
 - Next: V3b (public branding endpoints), then 2c (settings, users, audit, scripts).
+
+## 2026-12-28 · Account 1 · Batch V3b (branch 1/v3b-branding)
+- Done: `GET /api/public/branding` and `/logo` (open, GET only); `Settings` maps the V3 printer columns.
+- Status: built but untested while authoring; CI compiles and runs SchemaStartupTest, which does not call these endpoints.
+- Account 3: LoginPage can now show branding (404 before setup); add `errors.CLOSURE_EXISTS` to en.json and ml.json if still missing.
+- Account 5 (now): V3a sealing, 2b login/roles/CSRF/host check, and branding (404 before setup, only three fields, SVG logo not served, non-GET refused).
+- Note: API_CONTRACT.md still says "planned" above the branding table; fix with the next contract change.

@@ -45,6 +45,7 @@ public class SecurityConfig {
                 .addFilterBefore(new SessionAuthFilter(auth), UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(r -> r
                         .requestMatchers(HttpMethod.GET, "/api/health", "/api/setup/status").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/branding", "/api/public/branding/logo").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/setup", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/logout", "/api/auth/password").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
