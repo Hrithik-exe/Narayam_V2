@@ -83,3 +83,10 @@
 - Account 3: add route `/settings` -> `pages/Settings/SettingsPage.tsx` inside AppShell, plus a nav link (label `settings.title`).
 - Account 1 (contract): define PUT for a new date (sent without `version`) and return 409 `CONFLICT` if the date already has a row.
 - Next: Batch 4-4 (calendar CSV/XLSX template and import) after owner approval.
+
+## 2026-12-28 · Account 1 · Batch 2b (branch 1/auth-security)
+- Done: setup, login/logout/me/password, DB sessions, CSRF, roles, host check, date converters, error codes.
+- Status: built but untested while authoring; CI is the first compile and SchemaStartupTest the first startup check. No tests yet for login, CSRF or roles (Account 5).
+- Accounts 2-5: user = `@AuthenticationPrincipal AuthService.Principal`; admin-only = `@PreAuthorize("hasRole('ADMIN')")`. Converters are automatic, except on `@Id` (use `String` for the calendar date id).
+- Choices not in the contract: sessions last 12 hours; host check also accepts `localhost` on any port; `/api/health` is open but not implemented.
+- Next: V3 (receipt_lines guard), which must land before any `receipt/` code; then pending contract gaps (public branding endpoint and the others logged above) and 2c (settings, users, audit, scripts). Setup and login are not audited until 2c.
