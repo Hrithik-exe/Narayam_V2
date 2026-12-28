@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { NavLink } from 'react-router';
 import { useSession } from '../api/session';
 import { useI18n } from '../i18n';
 import LanguageToggle from './LanguageToggle';
@@ -37,7 +38,28 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <p>{errorText(logoutError)}</p>
         </div>
       )}
-      <main className="flex-1 p-6">{children}</main>
+      <div className="flex flex-1">
+        {state.status === 'authenticated' && (
+          <nav aria-label={t('nav.label')} className="w-48 shrink-0 border-r border-brass/40 bg-white p-3">
+            {/* Only pages that exist are listed. NavLink sets aria-current="page". */}
+            <ul className="space-y-1">
+              <li>
+                <NavLink
+                  to="/settings"
+                  className={({ isActive }) =>
+                    `block rounded-md px-3 py-2 font-medium break-words focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass ${
+                      isActive ? 'bg-maroon text-white' : 'text-slate hover:bg-maroon/10'
+                    }`
+                  }
+                >
+                  {t('settings.title')}
+                </NavLink>
+              </li>
+            </ul>
+          </nav>
+        )}
+        <main className="min-w-0 flex-1 p-6">{children}</main>
+      </div>
     </div>
   );
 }

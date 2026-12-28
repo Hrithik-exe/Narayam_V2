@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react';
 import { ApiError, request } from '../../api/client';
 import { useSession } from '../../api/session';
 import { useI18n } from '../../i18n';
 import type { MessageKey } from '../../i18n';
 import LanguageToggle from '../../layouts/LanguageToggle';
-import type { LoginRequest, Me } from '../../types/api';
+import type { Branding, LoginRequest, Me } from '../../types/api';
 
 /** A hung server must not leave the form disabled for ever. */
 export const SUBMIT_TIMEOUT_MS = 30_000;
@@ -60,6 +60,54 @@ export function Field({ label, error, onValue, name, ...input }: FieldProps) {
   );
 }
 
+/** Temple name and logo. Renders nothing until, and unless, the server provides them. */
+function TempleBranding() {
+  const { language } = useI18n();
+  const [branding, setBranding] = useState<Branding | null>(null);
+  const [logoFailed, setLogoFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    request<Branding>('/public/branding', { signal: controller.signal }).then(
+      (reply) => {
+        const valid =
+          typeof reply?.templeNameEn === 'string' && typeof reply.templeNameMl === 'string';
+        if (!controller.signal.aborted && valid) setBranding(reply);
+      },
+      // Branding is decoration: on 404 or any failure the plain login page stays.
+      () => undefined,
+    );
+    return () => controller.abort();
+  }, []);
+
+  if (!branding) return null;
+
+  const names = [
+    { lang: 'en', text: branding.templeNameEn.trim() },
+    { lang: 'ml', text: branding.templeNameMl.trim() },
+  ];
+  if (language === 'ml') names.reverse();
+  const name = names.find((candidate) => candidate.text);
+  if (!name) return null;
+
+  return (
+    <div className="flex flex-col items-center gap-2 text-center">
+      {branding.hasLogo === true && !logoFailed && (
+        <img
+          src="/api/public/branding/logo"
+          alt={name.text}
+          lang={name.lang}
+          onError={() => setLogoFailed(true)}
+          className="max-h-24 max-w-full object-contain"
+        />
+      )}
+      <p lang={name.lang} className="w-full text-lg font-semibold break-words">
+        {name.text}
+      </p>
+    </div>
+  );
+}
+
 export default function LoginPage() {
   const { signedIn } = useSession();
   const { t, errorText } = useI18n();
@@ -108,6 +156,7 @@ export default function LoginPage() {
         onSubmit={(event) => void submit(event)}
         className="mx-auto mt-8 max-w-md space-y-4 rounded-lg border border-brass/40 bg-white p-6"
       >
+        <TempleBranding />
         <div>
           <h1 className="text-xl font-semibold text-maroon">{t('auth.loginTitle')}</h1>
           <p className="text-sm">{t('session.loginRequired')}</p>
