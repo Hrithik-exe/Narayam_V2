@@ -90,3 +90,11 @@
 - Accounts 2-5: user = `@AuthenticationPrincipal AuthService.Principal`; admin-only = `@PreAuthorize("hasRole('ADMIN')")`. Converters are automatic, except on `@Id` (use `String` for the calendar date id).
 - Choices not in the contract: sessions last 12 hours; host check also accepts `localhost` on any port; `/api/health` is open but not implemented.
 - Next: V3 (receipt_lines guard), which must land before any `receipt/` code; then pending contract gaps (public branding endpoint and the others logged above) and 2c (settings, users, audit, scripts). Setup and login are not audited until 2c.
+
+## 2026-12-28 · Account 1 · Batch V3a (branch 1/v3-schema-contract)
+- Done: V3 (receipt sealing, reminded_at/by, printer fields, unique closure per user/day, one occurrence per receipt), contract additions, `CLOSURE_EXISTS`.
+- Status: SQL tested in plain SQLite; Flyway and Hibernate first run it in CI.
+- Account 2 (receipts): in one transaction save the receipt, save all `receipt_lines`, call `entityManager.flush()`, then run `DELETE FROM receipt_open WHERE receipt_id = ?`. Commit fails if it stays open. Validate totals first (`AMOUNT_MISMATCH`) and check for an existing closure first (`CLOSURE_EXISTS`); a raw database error becomes `INTERNAL_ERROR`.
+- Accounts 3/4: add `errors.CLOSURE_EXISTS` to en.json and ml.json; contract changed for reminders (now `{items,warnings}`), printer settings, calendar delete, backup status, closures, `topPoojas`.
+- Account 5 (next): seal bypass attempts, zero-line and mismatched-total seal, commit while open (needs a non-rollback test), lines on old/cancelled receipts, 401/403, CSRF, read-only AUDITOR, setup re-run blocked, host check.
+- Next: V3b (public branding endpoints), then 2c (settings, users, audit, scripts).

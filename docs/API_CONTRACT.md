@@ -27,7 +27,7 @@ The UI translates `code`; `title` is never shown. `fields` and `params` are opti
 | 403 | `FORBIDDEN`, `CSRF_INVALID` |
 | 404 | `NOT_FOUND` |
 | 405 | `METHOD_NOT_ALLOWED` |
-| 409 | `CONFLICT`, `ALREADY_INITIALIZED`, `USERNAME_TAKEN`, `LAST_ADMIN`, `INACTIVE_ITEM`, `QUOTA_EXCEEDED`, `IDEMPOTENCY_KEY_REUSED`, `ALREADY_CANCELLED`, `ALREADY_CONVERTED` |
+| 409 | `CONFLICT`, `ALREADY_INITIALIZED`, `USERNAME_TAKEN`, `LAST_ADMIN`, `INACTIVE_ITEM`, `QUOTA_EXCEEDED`, `IDEMPOTENCY_KEY_REUSED`, `ALREADY_CANCELLED`, `ALREADY_CONVERTED`, `CLOSURE_EXISTS` |
 | 500 | `INTERNAL_ERROR`, `BACKUP_FAILED` |
 
 ## Setup and auth
@@ -43,19 +43,30 @@ The UI translates `code`; `title` is never shown. `fields` and `params` are opti
 Password length 8-72 bytes. No default account or password exists.
 
 ## Settings, users, audit
-`Settings` = `{templeNameEn,templeNameMl,addressEn?,addressMl?,phone?,hasLogo,receiptPrefix,fyStartMonth,upiId?,upiPayeeName?,printMode,allowStaffCalendarEntry,backupSecondaryDir?,autoBackupOnExit,version}`; `printMode` = `THERMAL_58|THERMAL_80|A5|A4|PREPRINTED`. `upiId` is null until a user enters it.
+`Settings` = `{templeNameEn,templeNameMl,addressEn?,addressMl?,phone?,hasLogo,receiptPrefix,fyStartMonth,upiId?,upiPayeeName?,printMode,allowStaffCalendarEntry,backupSecondaryDir?,autoBackupOnExit,printerHost?,printerName?,printerPort,version}`; `printerPort` is 1-65535 (default 9100, also used when omitted); `printMode` = `THERMAL_58|THERMAL_80|A5|A4|PREPRINTED`. `upiId` is null until a user enters it.
 
 | Endpoint | Role | Request → Response |
 |---|---|---|
 | `GET /api/settings` | R | → `Settings` |
 | `PUT /api/settings` | A | `Settings` without `hasLogo` → `Settings` |
 | `GET /api/settings/logo` | R | → image or 404 |
-| `PUT /api/settings/logo` | A | multipart `file` (PNG/JPEG, max 1 MB) → 204 |
+| `PUT /api/settings/logo` | A | multipart `file` (PNG/JPEG/WebP, never SVG; max 1 MB) → 204 |
+| `DELETE /api/settings/logo` | A | → 204 |
 | `GET /api/users` | A, AUDITOR | → `[{id,username,displayName,role,active,version}]` |
 | `POST /api/users` | A | `{username,displayName,role,password}` → user |
 | `PUT /api/users/{id}` | A | `{displayName,role,active,version}` → user; 409 `LAST_ADMIN` |
 | `POST /api/users/{id}/reset-password` | A | `{newPassword}` → 204 |
 | `GET /api/audit?from&to&userId&entityType` | A, AUDITOR | paged `{id,occurredAt,username,role,action,entityType,entityId,beforeJson?,afterJson?,reason?}` |
+
+Audit `action` = `CREATE|UPDATE|DEACTIVATE|DELETE|CANCEL|PRINT|SETUP|LOGIN|LOGOUT|PASSWORD_CHANGE|PASSWORD_RESET|IMPORT|BACKUP|RESTORE`; `entityType` = `USER|SETTINGS|DEITY|CATEGORY|POOJA|CALENDAR_ENTRY|RECEIPT|BOOKING|OCCURRENCE|CLOSURE|BACKUP`. `userId` is an `Integer`.
+
+## Public branding (planned, Batch V3b)
+Open without login, `GET` only.
+
+| Endpoint | Response |
+|---|---|
+| `GET /api/public/branding` | 200 `{templeNameEn,templeNameMl,hasLogo}` once set up (`hasLogo:false` without a logo); 404 `NOT_FOUND` before setup |
+| `GET /api/public/branding/logo` | PNG, JPEG or WebP only, never SVG; 404 `NOT_FOUND` if there is none |
 
 ## Catalog
 - `Deity`/`Category` = `{id,nameEn,nameMl,sortOrder,active,version}`
@@ -77,10 +88,11 @@ Write permission (marked W): A, or COUNTER_STAFF when `allowStaffCalendarEntry` 
 | `GET /api/calendar/nakshatras`, `/months` | R | → `[{id,nameMl,nameEn}]` |
 | `GET /api/calendar/{date}` | R | → `Entry`; unmapped is **200** `{date,mapped:false}`, never 404/500 |
 | `GET /api/calendar?from&to` | R | → `[Entry]`, one per day |
-| `PUT /api/calendar/{date}` | W | `Entry` → `Entry` |
-| `PUT /api/calendar/bulk` | W | `{entries:[Entry]}` → `{saved}` (all or nothing; also used by quick-fill) |
+| `PUT /api/calendar/{date}` | W | `Entry` → `Entry`. New date: omit `version`. Existing date without `version`, or a stale one: 409 `CONFLICT` |
+| `DELETE /api/calendar/{date}` | W | → 204, the date becomes unmapped; 404 if it had no entry |
+| `PUT /api/calendar/bulk` | W | `{entries:[Entry]}` → `{saved}` (all or nothing; same `version` rule per entry; also used by quick-fill) |
 | `GET /api/calendar/template?format=csv\|xlsx` | W | → file |
-| `POST /api/calendar/import?dryRun=true` | W | multipart `file` → `{dryRun,valid,invalid,errors:[{row,field,code}]}` |
+| `POST /api/calendar/import?dryRun=true` | W | multipart `file` → `{dryRun,valid,invalid,errors:[{row,field,code}]}`; `valid`, `invalid`, `row` are `Integer` |
 
 A missing calendar entry never blocks billing.
 
@@ -91,6 +103,7 @@ A missing calendar entry never blocks billing.
 - `mode` = `CASH|UPI|CARD|BANK|SPLIT`; the four amounts must sum to the total. `changePaise` is computed by the server.
 - UPI is a static offline QR with manual confirmation. There is no gateway and no automatic "paid" status.
 
+`createdBy` is an `Integer` user id. A receipt has at least one line and the lines add up to `totalPaise`.
 `Receipt` = `{id,receiptNo,businessDate,createdAt,createdBy,devoteeName?,phone?,nakshatraId?,totalPaise,payment:{...,changePaise},lines:[{lineNo,type,poojaId?,nameEn,nameMl,unitPricePaise,quantity,amountPaise,devoteeName?,nakshatraId?,poojaDate}],printCount,cancelledAt?,cancelReason?}`
 
 | Endpoint | Role | Request → Response |
@@ -105,19 +118,23 @@ A missing calendar entry never blocks billing.
 
 **Numbering:** same key + same body returns the original receipt; same key + different body is 409 `IDEMPOTENCY_KEY_REUSED`. `NR/{FY}/{00001}` (prefix from settings, FY like `2026-27`) is allocated in the receipt's own transaction:
 `INSERT INTO receipt_sequences(series,fy,last_no) VALUES('MAIN',?,1) ON CONFLICT(series,fy) DO UPDATE SET last_no=last_no+1 RETURNING last_no`
+**Sealing (same transaction):** insert the receipt (the database opens it), insert all lines, flush, then `DELETE FROM receipt_open WHERE receipt_id = ?`. Commit fails while the receipt is still open, and no line can be added later.
 **Never use `SELECT ... FOR UPDATE`** (SQLite rejects it). A rollback returns the number, so there are no gaps. Receipts cannot be edited or deleted, only cancelled.
 
 ## Bookings and reminders
 `Booking` = `{id,devoteeName,phone?,poojaId,quantity,nakshatraId?,recurrence,startDate,endDate?,gregorianMonth?,gregorianDay?,kollamMonth?,kollamDay?,notes?,active,version}`
 `recurrence` = `ONCE|MONTHLY_NAKSHATRA|MONTHLY_GREGORIAN|ANNUAL_KOLLAM|ANNUAL_GREGORIAN`. Calendar-based dates come only from entered calendar entries or manual dates.
-`Occurrence` = `{id,bookingId,dueDate,source,status,receiptId?,version,booking}`
+`Occurrence` = `{id,bookingId,dueDate,source,status,receiptId?,remindedAt?,remindedBy?,version,booking}`
+`source` = `CALENDAR|RULE|MANUAL`; `status` = `PENDING|CONVERTED|SKIPPED`. `remindedAt`/`remindedBy` record that staff marked it as reminded, never that anything was sent.
 
 | Endpoint | Role | Request → Response |
 |---|---|---|
 | `GET /api/bookings?q&activeOnly` | R | paged `Booking` |
 | `POST /api/bookings`, `PUT /api/bookings/{id}` | S | `Booking` → `Booking` |
+| `GET /api/bookings/{id}/occurrences` | R | → `[Occurrence]` by `dueDate` |
 | `POST /api/bookings/{id}/occurrences` | S | `{dueDate}` → manual `Occurrence` |
-| `GET /api/reminders?window=TODAY\|DAYS_3\|DAYS_7\|OVERDUE` | R | → `[Occurrence]` |
+| `GET /api/reminders?window=TODAY\|DAYS_3\|DAYS_7\|OVERDUE` | R | → `{items:[Occurrence],warnings:[{bookingId,unmappedHorizonReached,nextDayMissing}]}`; a booking with no date yet can still warn |
+| `POST /api/reminders/{occurrenceId}/reminded` | S | `{version}` → `Occurrence` |
 | `POST /api/reminders/{occurrenceId}/skip` | S | `{version}` → `Occurrence` |
 | `GET /api/reminders/priest-sheet?date` | R | → `[{poojaNameEn,poojaNameMl,devoteeName,nakshatraId?,quantity,receiptNo?}]` |
 
@@ -126,19 +143,23 @@ Convert-to-receipt: `POST /api/receipts` with `occurrenceId`; the occurrence bec
 ## Closures and reports
 | Endpoint | Role | Request → Response |
 |---|---|---|
-| `GET /api/closures/preview?date` | S | → `{businessDate,cashReceiptsPaise}` |
-| `POST /api/closures` | S | `{businessDate,openingCashPaise,countedCashPaise,notes?}` → `Closure` (adds `id,expectedCashPaise,variancePaise,closedAt,userId`) |
+| `GET /api/closures/preview?date` | S | → `{businessDate,cashReceiptsPaise}` for the logged-in user |
+| `POST /api/closures` | S | `{businessDate,openingCashPaise,countedCashPaise,notes?}` → `Closure` (adds `id,expectedCashPaise,variancePaise,closedAt,userId,userDisplayName`); 409 `CLOSURE_EXISTS` |
 | `GET /api/closures?from&to` | R | paged `Closure` |
-| `GET /api/reports/summary?from&to` | R | → `{totalPaise,receiptCount,cancelledCount,byMode:[{mode,amountPaise}],byDay:[{date,amountPaise}],topPoojas:[{nameEn,nameMl,quantity,amountPaise}],donationPaise}` |
+| `GET /api/reports/summary?from&to` | R | → `{totalPaise,receiptCount,cancelledCount,byMode:[{mode,amountPaise}],byDay:[{date,amountPaise}],topPoojas:[{poojaId,nameEn,nameMl,quantity,amountPaise}],donationPaise}` |
 | `GET /api/reports/{receipts\|poojas\|donations\|closures}.xlsx?from&to` | A, AUDITOR | → file |
+
+One closure per user per business date. `expectedCashPaise` = `openingCashPaise` + the `cashPaise` of that user's non-cancelled receipts that day (including the cash part of `SPLIT`). A closure is not recalculated later. `userId` is an `Integer`.
 
 Totals exclude cancelled receipts.
 
 ## Backups
 `Backup` = `{id,createdAt,triggerType,status,fileName?,sha256?,sizeBytes?,mirrored,errorCode?}`
+`triggerType` = `MANUAL|SCHEDULED|EXIT|PRE_RESTORE`; `status` = `SUCCESS|FAILED`.
 
 | Endpoint | Role | Request → Response |
 |---|---|---|
+| `GET /api/backups/status` | R | → `{lastStatus?,lastSuccessAt?,lastFailureAt?}` (no file details) |
 | `GET /api/backups` | A, AUDITOR | → `[Backup]` |
 | `POST /api/backups` | A | → `Backup` (`VACUUM INTO` + `.sha256`) |
 | `POST /api/backups/{id}/restore` | A | `{adminPassword}` → 202 `{restartRequired:true}` after checksum, `integrity_check` and a `PRE_RESTORE` snapshot |
