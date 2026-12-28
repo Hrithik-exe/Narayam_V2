@@ -12,6 +12,9 @@ public interface CalendarEntryRepository extends Repository<CalendarEntry, Strin
 
     <S extends CalendarEntry> S save(S entry);
 
+    /** Makes the day unmapped again. */
+    void delete(CalendarEntry entry);
+
     Optional<CalendarEntry> findById(String gregorianDate);
 
     List<CalendarEntry> findByGregorianDateBetweenOrderByGregorianDateAsc(String from, String to);
