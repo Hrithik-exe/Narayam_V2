@@ -115,3 +115,11 @@
 - Not recorded yet: setup (2c-3), login and password (2c-2).
 - Contract follow-up: document the optional `action` filter and the `system` / `SYSTEM` actor.
 - Account 5: 401, COUNTER_STAFF 403, filters including IST day edges, paging, credential redaction.
+
+## 2026-12-28 · Account 1 · Batch 2c-2 (branch 1/2c-users)
+- Done: `/api/users` list/create/update/reset-password; audit for login (success and failure), logout, password change/reset, user create/update/deactivate.
+- Status: built but untested while authoring; CI compiles, but no test calls these endpoints.
+- Rules: AUDITOR may list users (contract); last active ADMIN gives `LAST_ADMIN`; deactivating yourself gives `FORBIDDEN`; role change, deactivation and reset end that user's sessions, own password change keeps only the current one.
+- Failed logins are LOGIN rows with `success:false`; unrecognised usernames are not stored.
+- Account 5: roles (401/403 with valid bodies), last admin, duplicate username, session revocation, failed-login audit row persists, no hashes in any response or audit JSON.
+- Still open: add the `action` filter and `system`/`SYSTEM` actor to API_CONTRACT.md (2c-3 or a docs pass); setup audit (2c-3).
