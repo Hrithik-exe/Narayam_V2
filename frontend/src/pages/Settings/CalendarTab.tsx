@@ -9,9 +9,11 @@ import { Alert, ErrorState } from '../../components/ui/Feedback';
 import { Select } from '../../components/ui/Field';
 import { ToastRegion, useToasts } from '../../components/ui/Toast';
 import { useI18n } from '../../i18n';
+import type { MessageKey } from '../../i18n';
 import type { CalendarEntry, CalendarName, Role, Settings } from '../../types/api';
 import { todayIst } from '../../utils/format';
 import CalendarDayDialog from './CalendarDayDialog';
+import CalendarImportDialog from './CalendarImportDialog';
 
 const MONTH_KEYS = [
   'calendar.gregorianMonths.m1',
@@ -86,6 +88,7 @@ export default function CalendarTab({ role }: { role: Role }) {
   const thisYear = Number(today.slice(0, 4));
   const [view, setView] = useState({ year: thisYear, month: Number(today.slice(5, 7)) });
   const [editing, setEditing] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const lookups = useLoad('lookups', async (signal) => {
     const [nakshatras, months] = await Promise.all([
@@ -131,7 +134,6 @@ export default function CalendarTab({ role }: { role: Role }) {
     const item = list.find((candidate) => candidate.id === id);
     return item ? (language === 'ml' ? item.nameMl : item.nameEn) : (id ?? '');
   };
-  const text = (value: string | null | undefined) => value || '—';
   const star = (id: number | null | undefined, end: string | null | undefined) =>
     id ? [nameOf(nakshatras, id), end].filter(Boolean).join(' · ') : '—';
 
@@ -143,34 +145,30 @@ export default function CalendarTab({ role }: { role: Role }) {
     setView({ year: Math.floor(index / 12), month: (index % 12) + 1 });
   };
 
+  // Related values share a column, so the table fits a 1366 px screen without hiding anything.
+  const header = (key: MessageKey) => <span className="whitespace-normal">{t(key)}</span>;
   const columns: Column<CalendarEntry>[] = [
     {
       key: 'date',
-      header: t('calendar.date'),
+      header: header('calendar.date'),
       cell: (entry) => (
-        <div className="whitespace-nowrap">
-          <p>{entry.date}</p>
+        <div className="flex flex-col items-start gap-1">
+          <p className="whitespace-nowrap">{entry.date}</p>
           <p className="text-sm text-slate/80">
             {t(WEEKDAY_KEYS[new Date(`${entry.date}T00:00:00Z`).getUTCDay()] ?? WEEKDAY_KEYS[0])}
           </p>
           {entry.date === today && <Badge tone="maroon">{t('calendar.today')}</Badge>}
+          <Badge tone={entry.mapped ? 'success' : 'brass'}>
+            {t(entry.mapped ? 'calendar.entered' : 'calendar.notEntered')}
+          </Badge>
         </div>
-      ),
-    },
-    {
-      key: 'status',
-      header: t('calendar.status'),
-      cell: (entry) => (
-        <Badge tone={entry.mapped ? 'success' : 'brass'}>
-          {t(entry.mapped ? 'calendar.entered' : 'calendar.notEntered')}
-        </Badge>
       ),
     },
     ...(canWrite
       ? [
           {
             key: 'action',
-            header: t('calendar.action'),
+            header: header('calendar.action'),
             cell: (entry: CalendarEntry) => {
               const label = t(entry.mapped ? 'actions.edit' : 'actions.add');
               return (
@@ -184,24 +182,58 @@ export default function CalendarTab({ role }: { role: Role }) {
       : []),
     {
       key: 'kollam',
-      header: t('calendar.kollamDate'),
+      header: header('calendar.kollamDate'),
       cell: (entry) =>
         entry.kollamDay && entry.kollamMonth && entry.kollamYear
           ? `${entry.kollamDay} ${nameOf(months, entry.kollamMonth)} ${entry.kollamYear}`
           : '—',
     },
-    { key: 'star1', header: t('calendar.star1Column'), cell: (e) => star(e.star1Id, e.star1EndTime) },
-    { key: 'star2', header: t('calendar.star2Column'), cell: (e) => star(e.star2Id, e.star2EndTime) },
-    { key: 'tithi', header: t('calendar.tithi'), cell: (e) => text(language === 'ml' ? e.tithiMl : e.tithiEn) },
     {
-      key: 'festival',
-      header: t('calendar.festival'),
-      cell: (e) => text(language === 'ml' ? e.festivalMl : e.festivalEn),
+      key: 'stars',
+      header: header('calendar.starsColumn'),
+      cell: (e) => (
+        <div className="tabular-nums">
+          <p>{star(e.star1Id, e.star1EndTime)}</p>
+          {e.star2Id ? <p>{star(e.star2Id, e.star2EndTime)}</p> : null}
+        </div>
+      ),
+    },
+    {
+      key: 'notes',
+      header: header('calendar.tithiFestivalColumn'),
+      cell: (e) => {
+        const tithi = language === 'ml' ? e.tithiMl : e.tithiEn;
+        const festival = language === 'ml' ? e.festivalMl : e.festivalEn;
+        if (!tithi && !festival) return '—';
+        return (
+          <div className="wrap-anywhere">
+            {tithi && (
+              <p>
+                {t('calendar.tithi')}: {tithi}
+              </p>
+            )}
+            {festival && (
+              <p>
+                {t('calendar.festival')}: {festival}
+              </p>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
   return (
-    <Card title={t('calendar.title')}>
+    <Card
+      title={t('calendar.title')}
+      actions={
+        canWrite && (
+          <Button variant="secondary" onClick={() => setImporting(true)}>
+            {t('calendar.import.open')}
+          </Button>
+        )
+      }
+    >
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Button variant="secondary" onClick={() => step(-1)}>
           {t('calendar.previousMonth')}
@@ -275,6 +307,26 @@ export default function CalendarTab({ role }: { role: Role }) {
             setEditing(null);
             toasts.showToast({ tone: 'success', message: `${t('calendar.saved')} ${saved.date}`, autoHideMs: 5000 });
           }}
+          onRemoved={(date, alreadyGone) => {
+            entries.update((list) => list.map((entry) => (entry.date === date ? { date, mapped: false } : entry)));
+            // Someone else removed it first, so the rest of the month may be stale too.
+            if (alreadyGone) entries.retry();
+            setEditing(null);
+            const message = `${t(alreadyGone ? 'calendar.alreadyDeleted' : 'calendar.deleted')} ${date}`;
+            toasts.showToast({ tone: alreadyGone ? 'info' : 'success', message, autoHideMs: 5000 });
+          }}
+          onUncertain={entries.retry}
+        />
+      )}
+      {importing && (
+        <CalendarImportDialog
+          onClose={() => setImporting(false)}
+          onImported={(count) => {
+            setImporting(false);
+            entries.retry();
+            toasts.showToast({ tone: 'success', message: `${t('calendar.import.done')} ${count}`, autoHideMs: 5000 });
+          }}
+          onUncertain={entries.retry}
         />
       )}
       <ToastRegion {...toasts} />

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, request } from '../../api/client';
 import Button from '../../components/ui/Button';
-import Dialog from '../../components/ui/Dialog';
+import Dialog, { ConfirmDialog } from '../../components/ui/Dialog';
 import { Alert, ErrorState } from '../../components/ui/Feedback';
 import { Select, TextField } from '../../components/ui/Field';
 import { useI18n } from '../../i18n';
@@ -16,6 +16,10 @@ interface Props {
   onClose: () => void;
   /** Called only after the server has confirmed the save. */
   onSaved: (entry: CalendarEntry) => void;
+  /** Called only once the server says the date has no entry. */
+  onRemoved: (date: string, alreadyGone: boolean) => void;
+  /** A delete failed in a way that leaves it unknown whether the entry is still there. */
+  onUncertain: () => void;
 }
 
 const FIELDS = [
@@ -36,10 +40,16 @@ type FieldName = (typeof FIELDS)[number];
 type Values = Record<FieldName, string>;
 type Errors = Partial<Record<FieldName, MessageKey>>;
 
+const TEXT_FIELDS: readonly FieldName[] = ['tithiEn', 'tithiMl', 'festivalEn', 'festivalMl'];
+const MAX_TEXT = 200;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function toValues(entry: CalendarEntry): Values {
   return Object.fromEntries(FIELDS.map((name) => [name, String(entry[name] ?? '')])) as Values;
+}
+
+function isTooLong(value: string): boolean {
+  return value.normalize('NFC').trim().length > MAX_TEXT;
 }
 
 function wholeNumber(value: string, min: number, max: number): boolean {
@@ -68,6 +78,9 @@ function validate(values: Values): Errors {
   }
   if (star2Id && !star1Id) errors.star1Id = 'calendar.errors.star2WithoutStar1';
   if (star2Id && star2Id === star1Id) errors.star2Id = 'calendar.errors.sameStar';
+  for (const name of TEXT_FIELDS) {
+    if (isTooLong(values[name])) errors[name] = 'calendar.errors.tooLong';
+  }
   return errors;
 }
 
@@ -101,7 +114,7 @@ function invalidReply(): ApiError {
   return new ApiError('invalid-response', 200, 'INVALID_RESPONSE');
 }
 
-export default function CalendarDayDialog({ date, nakshatras, months, onClose, onSaved }: Props) {
+export default function CalendarDayDialog({ date, nakshatras, months, onClose, onSaved, onRemoved, onUncertain }: Props) {
   const { t, language, errorText } = useI18n();
   const formId = useId();
   const [attempt, setAttempt] = useState(0);
@@ -112,6 +125,7 @@ export default function CalendarDayDialog({ date, nakshatras, months, onClose, o
   const [emptyError, setEmptyError] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const locked = useRef(false);
 
   // Read the day again on opening, so the version is the latest one.
@@ -143,7 +157,7 @@ export default function CalendarDayDialog({ date, nakshatras, months, onClose, o
     setErrors(found);
     setEmptyError(empty);
     setSaveError(null);
-    // A saved day cannot be removed, so never save a blank one by accident.
+    // A blank entry means nothing; removing a day is done with Delete.
     if (empty || Object.keys(found).length) return;
 
     locked.current = true;
@@ -171,10 +185,29 @@ export default function CalendarDayDialog({ date, nakshatras, months, onClose, o
     }
   };
 
+  const remove = async () => {
+    try {
+      await request<void>(`/calendar/${date}`, { method: 'DELETE' });
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : 'UNKNOWN';
+      if (code === 'NOT_FOUND') return onRemoved(date, true);
+      if (code === 'NETWORK_ERROR' || code === 'INVALID_RESPONSE') onUncertain();
+      // The confirmation dialog shows the error and stays open.
+      throw error;
+    }
+    onRemoved(date, false);
+  };
+
   const field = (name: FieldName, label: MessageKey) => ({
     label: t(label),
     value: values?.[name] ?? '',
-    error: errors[name] ? t(errors[name]) : undefined,
+    // Length is reported while typing; other problems when saving.
+    error:
+      TEXT_FIELDS.includes(name) && isTooLong(values?.[name] ?? '')
+        ? t('calendar.errors.tooLong')
+        : errors[name] && errors[name] !== 'calendar.errors.tooLong'
+          ? t(errors[name])
+          : undefined,
     onChange: (event: { target: { value: string } }) => {
       setEmptyError(false);
       setValues((old) => (old ? { ...old, [name]: event.target.value } : old));
@@ -196,85 +229,101 @@ export default function CalendarDayDialog({ date, nakshatras, months, onClose, o
   const canReload = saveError === 'CONFLICT' || saveError === 'NETWORK_ERROR' || saveError === 'INVALID_RESPONSE';
 
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      busy={busy}
-      title={`${t(entry?.mapped ? 'calendar.editDay' : 'calendar.addDay')} · ${date}`}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
-            {t('actions.cancel')}
-          </Button>
-          <Button type="submit" form={formId} loading={busy} disabled={!values}>
-            {t('actions.save')}
-          </Button>
-        </>
-      }
-    >
-      {loadError !== null && <ErrorState error={loadError} onRetry={() => setAttempt((n) => n + 1)} />}
-      {loadError === null && !values && <p role="status">{t('common.loading')}</p>}
-      {values && (
-        <form id={formId} onSubmit={(event) => void save(event)} noValidate>
-          {saveError && (
-            <Alert tone="error" className="mb-3">
-              <p>{errorText(saveError)}</p>
-              {canReload && (
-                <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)} className="mt-2">
-                  {t('calendar.loadLatest')}
-                </Button>
-              )}
-            </Alert>
-          )}
-          {emptyError && (
-            <Alert tone="error" className="mb-3">
-              {t('calendar.errors.empty')}
-            </Alert>
-          )}
-          <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-6">
-            <TextField
-              {...field('kollamYear', 'calendar.kollamYear')}
-              containerClassName="sm:col-span-2"
-              numeric
-              inputMode="numeric"
-              autoFocus
-            />
-            <Select {...field('kollamMonth', 'calendar.kollamMonth')} containerClassName="sm:col-span-2">
-              {options(months)}
-            </Select>
-            <TextField
-              {...field('kollamDay', 'calendar.kollamDay')}
-              containerClassName="sm:col-span-2"
-              numeric
-              inputMode="numeric"
-            />
-            <Select {...field('star1Id', 'calendar.star1')} containerClassName="sm:col-span-4">
-              {options(nakshatras)}
-            </Select>
-            <TextField
-              {...field('star1EndTime', 'calendar.endTime')}
-              containerClassName="sm:col-span-2"
-              hint={t('calendar.timeHint')}
-              numeric
-              inputMode="text"
-            />
-            <Select {...field('star2Id', 'calendar.star2')} containerClassName="sm:col-span-4">
-              {options(nakshatras)}
-            </Select>
-            <TextField
-              {...field('star2EndTime', 'calendar.endTime')}
-              containerClassName="sm:col-span-2"
-              hint={t('calendar.timeHint')}
-              numeric
-              inputMode="text"
-            />
-            <TextField {...field('tithiMl', 'calendar.tithiMl')} containerClassName="sm:col-span-3" lang="ml" />
-            <TextField {...field('tithiEn', 'calendar.tithiEn')} containerClassName="sm:col-span-3" lang="en" />
-            <TextField {...field('festivalMl', 'calendar.festivalMl')} containerClassName="sm:col-span-3" lang="ml" />
-            <TextField {...field('festivalEn', 'calendar.festivalEn')} containerClassName="sm:col-span-3" lang="en" />
-          </fieldset>
-        </form>
-      )}
-    </Dialog>
+    <>
+      <Dialog
+        open
+        onClose={onClose}
+        busy={busy}
+        title={`${t(entry?.mapped ? 'calendar.editDay' : 'calendar.addDay')} · ${date}`}
+        footer={
+          <>
+            {entry?.mapped && values && (
+              <Button variant="danger" className="mr-auto" onClick={() => setConfirming(true)} disabled={busy}>
+                {t('calendar.delete')}
+              </Button>
+            )}
+            <Button variant="secondary" onClick={onClose} disabled={busy}>
+              {t('actions.cancel')}
+            </Button>
+            <Button type="submit" form={formId} loading={busy} disabled={!values}>
+              {t('actions.save')}
+            </Button>
+          </>
+        }
+      >
+        {loadError !== null && <ErrorState error={loadError} onRetry={() => setAttempt((n) => n + 1)} />}
+        {loadError === null && !values && <p role="status">{t('common.loading')}</p>}
+        {values && (
+          <form id={formId} onSubmit={(event) => void save(event)} noValidate>
+            {saveError && (
+              <Alert tone="error" className="mb-3">
+                <p>{errorText(saveError)}</p>
+                {canReload && (
+                  <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)} className="mt-2">
+                    {t('calendar.loadLatest')}
+                  </Button>
+                )}
+              </Alert>
+            )}
+            {emptyError && (
+              <Alert tone="error" className="mb-3">
+                {t('calendar.errors.empty')}
+              </Alert>
+            )}
+            <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-6">
+              <TextField
+                {...field('kollamYear', 'calendar.kollamYear')}
+                containerClassName="sm:col-span-2"
+                numeric
+                inputMode="numeric"
+                autoFocus
+              />
+              <Select {...field('kollamMonth', 'calendar.kollamMonth')} containerClassName="sm:col-span-2">
+                {options(months)}
+              </Select>
+              <TextField
+                {...field('kollamDay', 'calendar.kollamDay')}
+                containerClassName="sm:col-span-2"
+                numeric
+                inputMode="numeric"
+              />
+              <Select {...field('star1Id', 'calendar.star1')} containerClassName="sm:col-span-4">
+                {options(nakshatras)}
+              </Select>
+              <TextField
+                {...field('star1EndTime', 'calendar.endTime')}
+                containerClassName="sm:col-span-2"
+                hint={t('calendar.timeHint')}
+                numeric
+                inputMode="text"
+              />
+              <Select {...field('star2Id', 'calendar.star2')} containerClassName="sm:col-span-4">
+                {options(nakshatras)}
+              </Select>
+              <TextField
+                {...field('star2EndTime', 'calendar.endTime')}
+                containerClassName="sm:col-span-2"
+                hint={t('calendar.timeHint')}
+                numeric
+                inputMode="text"
+              />
+              <TextField {...field('tithiMl', 'calendar.tithiMl')} containerClassName="sm:col-span-3" lang="ml" />
+              <TextField {...field('tithiEn', 'calendar.tithiEn')} containerClassName="sm:col-span-3" lang="en" />
+              <TextField {...field('festivalMl', 'calendar.festivalMl')} containerClassName="sm:col-span-3" lang="ml" />
+              <TextField {...field('festivalEn', 'calendar.festivalEn')} containerClassName="sm:col-span-3" lang="en" />
+            </fieldset>
+          </form>
+        )}
+      </Dialog>
+      <ConfirmDialog
+        open={confirming}
+        destructive
+        title={`${t('calendar.deleteTitle')} · ${date}`}
+        description={t('calendar.deleteWarning')}
+        confirmLabel={t('calendar.delete')}
+        onCancel={() => setConfirming(false)}
+        onConfirm={remove}
+      />
+    </>
   );
 }
