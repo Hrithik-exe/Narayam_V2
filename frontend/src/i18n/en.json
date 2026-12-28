@@ -185,5 +185,48 @@
   },
   "nav": {
     "label": "Main navigation"
+  },
+  "counter": {
+    "navLabel": "Counter",
+    "title": "Receipt counter",
+    "todayKollam": "Today (Kollam)",
+    "todayStar": "Today's star",
+    "dayNotEntered": "Today is not entered in the calendar. Billing still works.",
+    "searchLabel": "Search offerings",
+    "searchPlaceholder": "Type a name (F4)",
+    "deityFilter": "Filter by deity",
+    "allDeities": "All deities",
+    "catalogLoading": "Loading offerings…",
+    "catalogEmpty": "No offerings have been added yet.",
+    "noMatches": "No offerings match.",
+    "catalogFailed": "Could not load the offerings.",
+    "cartTitle": "Current receipt",
+    "cartEmpty": "No items added.",
+    "item": "Offering",
+    "poojaDate": "Date",
+    "devoteeName": "Devotee name (F2)",
+    "nakshatra": "Birth star",
+    "noNakshatra": "Not selected",
+    "nakshatraNeeded": "This offering needs a birth star.",
+    "quantity": "Quantity",
+    "unitPrice": "Rate",
+    "amount": "Amount",
+    "total": "Total",
+    "enterAmount": "Enter amount (₹)",
+    "donationAmount": "Donation amount (₹)",
+    "addDonation": "Add donation",
+    "remove": "Remove",
+    "clearAll": "Clear all (Esc)",
+    "issueUnavailable": "Receipts cannot be issued yet. This list is not saved.",
+    "errors": {
+      "quantity": "Enter a whole number, 1 or more.",
+      "amount": "Enter an amount above zero, with up to two decimals.",
+      "amountFixed": "The rate of this offering cannot be changed.",
+      "nakshatra": "Select a valid birth star.",
+      "date": "Enter a valid date.",
+      "inactive": "This offering is no longer available.",
+      "tooLarge": "The amount is too large.",
+      "lineNotFound": "That item is no longer in the list."
+    }
   }
 }
