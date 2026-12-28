@@ -14,6 +14,7 @@ import java.time.Instant;
 public class Settings {
 
     public static final int ID = 1;
+    public static final int DEFAULT_PRINTER_PORT = 9100;
 
     public enum PrintMode {
         THERMAL_58, THERMAL_80, A5, A4, PREPRINTED
@@ -40,6 +41,9 @@ public class Settings {
     private boolean allowStaffCalendarEntry;
     private String backupSecondaryDir;
     private boolean autoBackupOnExit;
+    private String printerHost;
+    private String printerName;
+    private int printerPort;
     private Instant updatedAt;
 
     @Version
@@ -60,6 +64,7 @@ public class Settings {
         s.receiptPrefix = "NR";
         s.fyStartMonth = 4;
         s.printMode = PrintMode.A5;
+        s.printerPort = DEFAULT_PRINTER_PORT;
         s.updatedAt = now;
         return s;
     }
@@ -70,6 +75,22 @@ public class Settings {
 
     public String getTempleNameMl() {
         return templeNameMl;
+    }
+
+    public byte[] getLogo() {
+        return logo;
+    }
+
+    public String getPrinterHost() {
+        return printerHost;
+    }
+
+    public String getPrinterName() {
+        return printerName;
+    }
+
+    public int getPrinterPort() {
+        return printerPort;
     }
 
     public String getReceiptPrefix() {
