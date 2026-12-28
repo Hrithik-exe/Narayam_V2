@@ -31,6 +31,7 @@ export type ErrorCode =
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'ALREADY_CANCELLED'
   | 'ALREADY_CONVERTED'
+  | 'CLOSURE_EXISTS'
   | 'INTERNAL_ERROR'
   | 'BACKUP_FAILED';
 
@@ -105,10 +106,22 @@ export interface Settings {
   allowStaffCalendarEntry: boolean;
   backupSecondaryDir?: string | null;
   autoBackupOnExit: boolean;
+  printerHost?: string | null;
+  printerName?: string | null;
+  /** 1-65535. */
+  printerPort: number;
   version: number;
 }
 
-export type SettingsUpdate = Omit<Settings, 'hasLogo'>;
+/** An omitted `printerPort` means 9100. */
+export type SettingsUpdate = Omit<Settings, 'hasLogo' | 'printerPort'> & { printerPort?: number };
+
+/** GET /api/public/branding (no login; 404 before setup). */
+export interface Branding {
+  templeNameEn: string;
+  templeNameMl: string;
+  hasLogo: boolean;
+}
 
 export interface User {
   id: number;
@@ -137,14 +150,54 @@ export interface ResetPasswordRequest {
   newPassword: string;
 }
 
+export type AuditAction =
+  | 'CREATE'
+  | 'UPDATE'
+  | 'DEACTIVATE'
+  | 'DELETE'
+  | 'CANCEL'
+  | 'PRINT'
+  | 'SETUP'
+  | 'LOGIN'
+  | 'LOGOUT'
+  | 'PASSWORD_CHANGE'
+  | 'PASSWORD_RESET'
+  | 'IMPORT'
+  | 'BACKUP'
+  | 'RESTORE';
+
+export type AuditEntityType =
+  | 'USER'
+  | 'SETTINGS'
+  | 'DEITY'
+  | 'CATEGORY'
+  | 'POOJA'
+  | 'CALENDAR_ENTRY'
+  | 'RECEIPT'
+  | 'BOOKING'
+  | 'OCCURRENCE'
+  | 'CLOSURE'
+  | 'BACKUP';
+
+/** Query of GET /api/audit. A type alias, so it can be passed as `request`'s `query`. */
+export type AuditQuery = {
+  from?: string;
+  to?: string;
+  userId?: number;
+  action?: AuditAction;
+  entityType?: AuditEntityType;
+  page?: number;
+  size?: number;
+};
+
 export interface AuditEntry {
   id: number;
   occurredAt: string;
   username: string;
   role: string;
-  action: string;
-  entityType: string;
-  entityId: string;
+  action: AuditAction;
+  entityType: AuditEntityType;
+  entityId?: string | null;
   beforeJson?: string | null;
   afterJson?: string | null;
   reason?: string | null;
@@ -338,13 +391,19 @@ export interface Booking {
   version: number;
 }
 
+export type OccurrenceSource = 'CALENDAR' | 'RULE' | 'MANUAL';
+export type OccurrenceStatus = 'PENDING' | 'CONVERTED' | 'SKIPPED';
+
 export interface Occurrence {
   id: number;
   bookingId: number;
   dueDate: string;
-  source: string;
-  status: string;
+  source: OccurrenceSource;
+  status: OccurrenceStatus;
   receiptId?: number | null;
+  /** Staff acknowledged the reminder. It never means a message was sent. */
+  remindedAt?: string | null;
+  remindedBy?: number | null;
   version: number;
   booking: Booking;
 }
@@ -357,6 +416,22 @@ export type ReminderWindow = 'TODAY' | 'DAYS_3' | 'DAYS_7' | 'OVERDUE';
 
 export interface SkipOccurrenceRequest {
   version: number;
+}
+
+export interface MarkRemindedRequest {
+  version: number;
+}
+
+export interface ReminderWarning {
+  bookingId: number;
+  unmappedHorizonReached: boolean;
+  nextDayMissing: boolean;
+}
+
+/** GET /api/reminders. A booking with no date yet can still warn. */
+export interface RemindersResponse {
+  items: Occurrence[];
+  warnings: ReminderWarning[];
 }
 
 export interface PriestSheetRow {
@@ -388,6 +463,7 @@ export interface Closure extends NewClosure {
   variancePaise: number;
   closedAt: string;
   userId: number;
+  userDisplayName: string;
 }
 
 export interface ReportSummary {
@@ -396,15 +472,25 @@ export interface ReportSummary {
   cancelledCount: number;
   byMode: { mode: PaymentMode; amountPaise: number }[];
   byDay: { date: string; amountPaise: number }[];
-  topPoojas: { nameEn: string; nameMl: string; quantity: number; amountPaise: number }[];
+  topPoojas: { poojaId: number; nameEn: string; nameMl: string; quantity: number; amountPaise: number }[];
   donationPaise: number;
+}
+
+export type BackupTrigger = 'MANUAL' | 'SCHEDULED' | 'EXIT' | 'PRE_RESTORE';
+export type BackupResult = 'SUCCESS' | 'FAILED';
+
+/** GET /api/backups/status (any role; no file details). */
+export interface BackupStatus {
+  lastStatus?: BackupResult | null;
+  lastSuccessAt?: string | null;
+  lastFailureAt?: string | null;
 }
 
 export interface Backup {
   id: number;
   createdAt: string;
-  triggerType: string;
-  status: string;
+  triggerType: BackupTrigger;
+  status: BackupResult;
   fileName?: string | null;
   sha256?: string | null;
   sizeBytes?: number | null;
