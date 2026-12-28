@@ -65,6 +65,7 @@
     "IDEMPOTENCY_KEY_REUSED": "This request key was already used for different details.",
     "ALREADY_CANCELLED": "This receipt is already cancelled.",
     "ALREADY_CONVERTED": "A receipt was already made for this booking date.",
+    "CLOSURE_EXISTS": "You have already recorded a closing for this date.",
     "INTERNAL_ERROR": "Something went wrong in the application.",
     "BACKUP_FAILED": "The backup failed.",
     "NETWORK_ERROR": "Cannot reach the application server.",
@@ -181,5 +182,8 @@
       "d5": "Friday",
       "d6": "Saturday"
     }
+  },
+  "nav": {
+    "label": "Main navigation"
   }
 }
