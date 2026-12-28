@@ -105,3 +105,13 @@
 - Account 3: LoginPage can now show branding (404 before setup); add `errors.CLOSURE_EXISTS` to en.json and ml.json if still missing.
 - Account 5 (now): V3a sealing, 2b login/roles/CSRF/host check, and branding (404 before setup, only three fields, SVG logo not served, non-GET refused).
 - Note: API_CONTRACT.md still says "planned" above the branding table; fix with the next contract change.
+
+## 2026-12-28 · Account 1 · Batch 2c-1 (branch 1/2c-audit)
+- Done: append-only audit service and `GET /api/audit` (ADMIN, AUDITOR). SecurityConfig not touched; the controller's `@PreAuthorize` handles roles.
+- Status: built but untested while authoring; CI compiles and validates the table mapping, but nothing calls the service or endpoint yet.
+- Use (Account 2, 2c-2, 2c-3), inside the same `@Transactional` as the change:
+  `auditService.record(AuthService.Principal actor, AuditLog.Action action, AuditLog.EntityType entityType, String entityId, Object before, Object after, String reason)`
+  `actor` null = system. `before`/`after` are DTOs or maps (not bare strings); credential-named fields are dropped. Do not pass lazy entities or secrets in `reason`.
+- Not recorded yet: setup (2c-3), login and password (2c-2).
+- Contract follow-up: document the optional `action` filter and the `system` / `SYSTEM` actor.
+- Account 5: 401, COUNTER_STAFF 403, filters including IST day edges, paging, credential redaction.
