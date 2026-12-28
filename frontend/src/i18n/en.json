@@ -157,7 +157,8 @@
       "time": "Enter the time as HH:mm, 00:00 to 23:59.",
       "timeWithoutStar": "Select the star for this end time.",
       "star2WithoutStar1": "Select the first star before the second.",
-      "sameStar": "The second star must differ from the first."
+      "sameStar": "The second star must differ from the first.",
+      "tooLong": "Use 200 characters or fewer."
     },
     "gregorianMonths": {
       "m1": "January",
@@ -181,6 +182,47 @@
       "d4": "Thursday",
       "d5": "Friday",
       "d6": "Saturday"
+    },
+    "starsColumn": "Stars · end time",
+    "tithiFestivalColumn": "Tithi · festival",
+    "delete": "Delete day",
+    "deleteTitle": "Delete this day?",
+    "deleteWarning": "The whole calendar entry for this date will be removed. Booking dates already generated will remain.",
+    "deleted": "Deleted:",
+    "alreadyDeleted": "Already removed:",
+    "import": {
+      "open": "Import from file",
+      "title": "Import calendar days",
+      "addOnly": "Only new days are added; days already entered are never overwritten. A file can have up to 3660 rows and be up to 1 MB.",
+      "excelTip": "In Excel, use the .xlsx template. If you use CSV, save it as CSV UTF-8 and check the dates and Malayalam text.",
+      "templateCsv": "CSV template",
+      "templateXlsx": "Excel template",
+      "choose": "Choose file",
+      "noFile": "No file chosen",
+      "preview": "Check file",
+      "run": "Import",
+      "badType": "Choose a .csv or .xlsx file.",
+      "emptyFile": "This file is empty.",
+      "tooLarge": "This file is larger than 1 MB.",
+      "fileHelp": "Check that the first row is the template header, that there are 1 to 3660 rows, and that the file opens normally.",
+      "uncertain": "It is not known whether the days were saved. Close this window and check the calendar before trying again.",
+      "validRows": "Rows ready",
+      "invalidRows": "Rows with problems",
+      "readyNote": "Checked. Nothing is saved until you press Import.",
+      "nothingSaved": "Nothing was saved. Correct the file and choose it again.",
+      "shownErrors": "Problems shown",
+      "errorTable": "Row problems",
+      "row": "Row",
+      "field": "Column",
+      "problem": "Problem",
+      "done": "Days imported:",
+      "rowErrors": {
+        "CONFLICT": "This day is already entered.",
+        "DUPLICATE": "This date appears more than once in the file.",
+        "EMPTY": "The row has no details.",
+        "INVALID": "The value is not valid.",
+        "REQUIRED": "A value is needed."
+      }
     }
   },
   "nav": {
