@@ -35,6 +35,26 @@ public class User {
     protected User() {
     }
 
+    static User create(String username, String passwordHash, String displayName, Role role, Instant now) {
+        User user = new User();
+        user.username = username;
+        user.passwordHash = passwordHash;
+        user.displayName = displayName;
+        user.role = role;
+        user.active = true;
+        user.createdAt = now;
+        user.updatedAt = now;
+        return user;
+    }
+
+    /** Users are never deleted, only deactivated. */
+    void update(String newDisplayName, Role newRole, boolean newActive, Instant now) {
+        this.displayName = newDisplayName;
+        this.role = newRole;
+        this.active = newActive;
+        this.updatedAt = now;
+    }
+
     public Integer getId() {
         return id;
     }
@@ -57,6 +77,10 @@ public class User {
 
     public boolean isActive() {
         return active;
+    }
+
+    public Integer getVersion() {
+        return version;
     }
 
     public void changePassword(String newHash, Instant now) {

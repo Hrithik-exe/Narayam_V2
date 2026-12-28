@@ -11,6 +11,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     /** The username column is COLLATE NOCASE. */
     Optional<User> findByUsername(String username);
 
+    long countByRoleAndActiveTrue(Role role);
+
     /** Inserts only while the table is empty, in one statement. Returns rows added. */
     @Modifying
     @Query(value = """
